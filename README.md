@@ -93,6 +93,7 @@ textfile_collectors_custom:
 | `postfix_queue` | queue depth and age of oldest message | postfix spool |
 | `dma_queue` | same for hosts relaying via dma | dma spool |
 | `avahi` | services/hosts an mDNS reflector sees per interface, UDP/5353 firewall counters | [ansible-role-avahi], iptables rules commented `mDNS reflector` |
+| `pdns_auth` | PowerDNS Authoritative answers per qtype (incl. AXFR/IXFR) and response size histogram, which its native `/metrics` lacks | `pdns_control` |
 
 ## Dashboards
 

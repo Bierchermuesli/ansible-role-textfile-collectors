@@ -105,6 +105,14 @@ textfile_collectors_registry:
     # AVAHI_PER_HOST=1 adds avahi_host_services{host,address,...}. One series
     # per device and protocol - fine for a home network, not for a campus.
     env: {}
+  # PowerDNS Authoritative: per-qtype answers and response sizes from
+  # pdns_control. pdns's own /metrics has neither. Counters, so a slow
+  # interval loses nothing but resolution.
+  pdns_auth:
+    script: pdns_auth.sh
+    packages: []
+    interval: 5min
+    requires: /usr/bin/pdns_control
 
 # Merged over the registry above: lets a host add its own script without
 # patching the role.
