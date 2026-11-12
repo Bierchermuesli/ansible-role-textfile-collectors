@@ -106,7 +106,8 @@ Import and pick your Prometheus-compatible datasource in the
   services and hosts per interface, UDP/5353 traffic, and a per-host table
   (needs `AVAHI_PER_HOST=1`).
 - `contrib/dashboards/disks.json`: SMART health, bad-sector and CRC counters,
-  temperatures and NVMe wear per disk, from `smartmon` and `nvme_metrics`.
+  temperatures, NVMe wear, spin-ups per day and standby state per disk, from
+  `smartmon` and `nvme_metrics`.
 - `contrib/dashboards/zram.json`: fill, compression ratio, RAM footprint and
   swap context per host and device.
 - `contrib/dashboards/zfs.json`: ARC and pool state from node_exporter's zfs
@@ -122,7 +123,7 @@ manifests for Grafana 12+; import them with `gcx dashboards create -f`.
 `defaults/main/alerts.yml` ships vmalert/Prometheus rule groups for every
 collector: apt (security upgrades pending for a week, reboot required,
 stale cache, services still using replaced libraries), SMART and NVMe
-health, zpool capacity, zram, postfix queues, avahi. Merge the list into
+health, disks woken too often, zpool capacity, zram, postfix queues, avahi. Merge the list into
 your own:
 
 ```yaml

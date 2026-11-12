@@ -14,6 +14,7 @@
 #   textfile_collectors_alert_selector            extra label matchers added to every
 #                                                 expression, e.g. 'job!="node_clients"'
 #   textfile_collectors_alert_hdd_temp_celsius    50
+#   textfile_collectors_alert_hdd_spinups_per_day 20
 #   textfile_collectors_alert_nvme_temp_celsius   70
 #   textfile_collectors_alert_nvme_wear_ratio     0.8
 #   textfile_collectors_alert_zpool_warn_percent  80
@@ -152,6 +153,22 @@ textfile_collectors_alert_rules:
         annotations:
           summary: '{% raw %}{{ $labels.disk }} on {{ $labels.instance }} at {{ $value }}°C{% endraw %}'
           description: '{% raw %}SMART 194 above the warning threshold for 15 minutes — check airflow.{% endraw %}'
+
+      # Spin-ups per day (SMART 4, start/stop count): something keeps waking
+      # a disk that is meant to sleep. smartmon skips a disk in standby, so
+      # the counter only arrives while it is awake and rate()/increase() see
+      # gaps; compare the last value of today with the last of yesterday.
+      - alert: DiskSpinupsHigh
+        expr: |
+          max_over_time(smartmon_start_stop_count_raw_value{ {{ textfile_collectors_alert_selector | default('') }} }[1d])
+          - max_over_time(smartmon_start_stop_count_raw_value{ {{ textfile_collectors_alert_selector | default('') }} }[1d] offset 1d)
+          > {{ textfile_collectors_alert_hdd_spinups_per_day | default(20) }}
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: '{% raw %}{{ $labels.disk }} on {{ $labels.instance }} spun up {{ $value }} times in a day{% endraw %}'
+          description: '{% raw %}Start/stop count is rising faster than expected — something keeps waking the disk, or the standby timeout (hdparm -S) is too short for the access pattern. Watch `rate(node_disk_io_time_seconds_total[5m])` to find when.{% endraw %}'
 
       # nvme smart-log critical_warning is a bitmask: spare below threshold,
       # temperature, media degraded, read-only, volatile backup failed.
