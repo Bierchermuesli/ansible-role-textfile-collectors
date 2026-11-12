@@ -9,6 +9,21 @@ vendored at a pinned commit (see `files/upstream/UPSTREAM.md`), plus a few of
 our own. Each collector runs from its own systemd timer and writes its `.prom`
 atomically.
 
+It is a curated collection, not a framework. Goals:
+
+- **Maintained**: every collector here runs in production, upstream scripts
+  are pinned and updated deliberately, broken ones get fixed or dropped.
+- **Lightweight**: a oneshot run per timer tick at `Nice=19` and idle I/O, no
+  extra daemon, no extra port. Intervals follow how fast the data changes.
+- **No dependencies**: our own collectors are plain shell with coreutils and
+  awk, no Python, no jq. Upstream ones that need a tool (`smartctl`, `nvme`)
+  name it in the registry and get it installed only where they run.
+- **Safe to list everywhere**: collectors check their own preconditions (a
+  pool, a spool, a binary) and are skipped and cleaned up where those are
+  missing, so fleet-wide lists need no per-host bookkeeping.
+- **No stale data**: a failing script leaves the old `.prom` (visible via
+  `node_textfile_mtime_seconds`), a removed collector takes its `.prom` with it.
+
 This is what Debian's `prometheus-node-exporter-collectors` package does, minus
 its `Depends: prometheus-node-exporter`, which would install Debian's exporter
 on hosts where another role (e.g. `prometheus.prometheus.node_exporter`) already
