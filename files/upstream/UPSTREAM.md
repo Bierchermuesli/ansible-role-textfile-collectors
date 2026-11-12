@@ -26,6 +26,11 @@ diff before committing, and re-apply or drop each local patch.
 Replaced by our own `files/apt_info.sh` (same metrics, no python-apt; see the
 role README). The phasing guard that used to live here went with it.
 
+### chrony.py - dropped
+
+Never enabled anywhere: node_exporter's own `timex` collector already reports
+offset and sync state, and it was a Python dependency for nothing.
+
 ### deleted_libraries.py — dropped
 
 Replaced by our own `files/deleted_libraries.sh`. Upstream only counts the

@@ -74,10 +74,6 @@ textfile_collectors_registry:
     packages: []
     interval: 15min
     requires: /sys/module/zfs
-  chrony:
-    script: upstream/chrony.py
-    packages: [python3-prometheus-client]
-    interval: 5min
   postfix_queue:
     script: postfix_queue.sh
     packages: []

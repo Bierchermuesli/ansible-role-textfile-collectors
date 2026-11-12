@@ -103,7 +103,6 @@ textfile_collectors_custom:
 | `smartmon` | SMART attributes and self-test results | `smartmontools`, real disks |
 | `nvme_metrics` | NVMe wear, spare, media errors | `nvme-cli` >= 2.4 |
 | `zfs_zpool` | pool health/capacity, dataset usage | zfsutils, a pool |
-| `chrony` | offset, stratum, root dispersion | `chronyc` |
 | `zram` | compressed/used bytes per zram device | a zram device |
 | `postfix_queue` | queue depth and age of oldest message | postfix spool |
 | `dma_queue` | same for hosts relaying via dma | dma spool |
