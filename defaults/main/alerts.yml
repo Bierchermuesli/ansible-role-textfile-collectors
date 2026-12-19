@@ -168,7 +168,11 @@ textfile_collectors_alert_rules:
           severity: warning
         annotations:
           summary: '{% raw %}{{ $labels.disk }} on {{ $labels.instance }} spun up {{ $value }} times in a day{% endraw %}'
-          description: '{% raw %}Start/stop count is rising faster than expected — something keeps waking the disk, or the standby timeout (hdparm -S) is too short for the access pattern. Watch `rate(node_disk_io_time_seconds_total[5m])` to find when.{% endraw %}'
+          description: >-
+            {% raw %}Start/stop count is rising faster than expected - something keeps
+            waking the disk, or the standby timeout (hdparm -S) is too short for
+            the access pattern. Watch `rate(node_disk_io_time_seconds_total[5m])`
+            to find when.{% endraw %}
 
       # nvme smart-log critical_warning is a bitmask: spare below threshold,
       # temperature, media degraded, read-only, volatile backup failed.
