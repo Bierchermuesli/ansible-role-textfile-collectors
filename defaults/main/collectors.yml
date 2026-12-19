@@ -110,6 +110,16 @@ textfile_collectors_registry:
     interval: 5min
     requires: /usr/bin/pdns_control
 
+  # Timestamp of the last orderly shutdown, written by ExecStop instead of a
+  # timer. `on_stop: true`: the timer only arms the unit at boot
+  # (RemainAfterExit), and systemd stopping it on shutdown/reboot runs the
+  # script. A crash or hard reset never stops it, so the old value stays.
+  # Needs a persistent textfile dir; on a RAM overlay root the marker is lost.
+  clean_shutdown:
+    script: clean_shutdown.sh
+    packages: []
+    on_stop: true
+
 # Merged over the registry above: lets a host add its own script without
 # patching the role.
 textfile_collectors_custom: {}

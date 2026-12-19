@@ -107,6 +107,7 @@ textfile_collectors_custom:
 | `postfix_queue` | queue depth and age of oldest message | postfix spool |
 | `dma_queue` | same for hosts relaying via dma | dma spool |
 | `avahi` | services/hosts an mDNS reflector sees per interface, UDP/5353 firewall counters | [ansible-role-avahi], iptables rules commented `mDNS reflector` |
+| `clean_shutdown` | time of the last orderly systemd shutdown, to tell a reboot from a crash | persistent textfile dir |
 | `pdns_auth` | PowerDNS Authoritative answers per qtype (incl. AXFR/IXFR) and response size histogram, which its native `/metrics` lacks | `pdns_control` |
 
 ## Dashboards
@@ -191,6 +192,13 @@ Thresholds are overridable variables (`textfile_collectors_alert_*`), listed at 
   14 / 75. The shell version counts all of them and matches upstream with the
   indentation fixed, sample for sample, under mawk and gawk. Expect higher
   numbers than before, not more stale processes.
+- `clean_shutdown` has no timer schedule (`on_stop: true` in the registry).
+  Its timer arms the unit at boot (`RemainAfterExit`), and the script runs as
+  `ExecStop` when systemd stops it in an orderly shutdown or reboot. A crash,
+  hard reset or power loss never stops it, so
+  `node_boot_time_seconds - node_clean_shutdown_timestamp_seconds` is a few
+  seconds after a clean reboot and large (or the series absent) after an
+  unclean one. On a RAM overlay root the marker does not survive the reboot.
 - Upstream scripts are Apache-2.0, see `files/upstream/UPSTREAM.md` for the
   pinned commit and local patches.
 

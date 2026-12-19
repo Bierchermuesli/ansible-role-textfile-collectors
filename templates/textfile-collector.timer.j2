@@ -1,18 +1,29 @@
 {{ ansible_managed | comment }}
 
 [Unit]
-{% if _textfile_collectors_all[collector].interval is defined %}
+{% if _textfile_collectors_all[collector].on_stop | default(false) %}
+Description=Arm textfile collector {{ collector }} at boot (runs on shutdown)
+{% elif _textfile_collectors_all[collector].interval is defined %}
 Description=Run textfile collector {{ collector }} every {{ _textfile_collectors_all[collector].interval }}
 {% else %}
 Description=Run textfile collector {{ collector }} at boot
 {% endif %}
 
 [Timer]
+{% if _textfile_collectors_all[collector].on_stop | default(false) %}
+# Arm early and without jitter: a reboot before the unit is active would not
+# leave a marker and count as unexpected.
+OnBootSec=10s
+RandomizedDelaySec=0
+{% else %}
 OnBootSec=2min
+{% endif %}
 {% if _textfile_collectors_all[collector].interval is defined %}
 OnUnitActiveSec={{ _textfile_collectors_all[collector].interval }}
 {% endif %}
+{% if not (_textfile_collectors_all[collector].on_stop | default(false)) %}
 RandomizedDelaySec={{ textfile_collectors_randomized_delay }}
+{% endif %}
 AccuracySec=30s
 
 [Install]

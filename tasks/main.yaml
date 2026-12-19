@@ -205,6 +205,17 @@
   failed_when: false
   when: not ansible_check_mode
 
+# An on_stop collector stays active (RemainAfterExit) and would otherwise run
+# its ExecStop at the next shutdown from a unit whose file is gone. Stopping
+# it here writes the .prom once more, right before the next task deletes it.
+- name: Stop services of disabled collectors
+  ansible.builtin.systemd:
+    name: "textfile-{{ item }}.service"
+    state: stopped
+  loop: "{{ _textfile_collectors_disabled }}"
+  failed_when: false
+  when: not ansible_check_mode
+
 - name: Remove disabled collectors
   ansible.builtin.file:
     path: "{{ item.1.format(item.0) }}"

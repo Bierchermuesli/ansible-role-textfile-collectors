@@ -1,21 +1,38 @@
 {{ ansible_managed | comment }}
 # Runs {{ collector }} and publishes {{ textfile_collectors_dir }}/{{ collector }}.prom
 # for node_exporter's textfile collector.
+{% set _c = _textfile_collectors_all[collector] %}
 
 [Unit]
 Description=Textfile collector: {{ collector }}
 Documentation=https://github.com/prometheus-community/node-exporter-textfile-collector-scripts
+{% if _c.on_stop | default(false) %}
+# Stopped before local filesystems are unmounted, so the .prom still lands.
+After=local-fs.target
+{% endif %}
 
 [Service]
 Type=oneshot
+{% if _c.on_stop | default(false) %}
+# Armed at boot by the timer; the script runs when systemd stops the unit
+# during an orderly shutdown. No Nice/idle I/O here: shutdown must not wait.
+RemainAfterExit=yes
+TimeoutStopSec={{ _c.timeout | default(textfile_collectors_timeout) }}
+{% else %}
 # Metrics collection must never compete with the workload: smartctl, apt and
 # zpool are all happy to block on I/O.
 Nice=19
 IOSchedulingClass=idle
 # A hung smartctl would otherwise keep the unit "activating" forever and the
 # timer would never fire again.
-TimeoutStartSec={{ _textfile_collectors_all[collector].timeout | default(textfile_collectors_timeout) }}
-{% for k, v in (_textfile_collectors_all[collector].env | default({})).items() %}
+TimeoutStartSec={{ _c.timeout | default(textfile_collectors_timeout) }}
+{% endif %}
+{% for k, v in (_c.env | default({})).items() %}
 Environment={{ k }}={{ v }}
 {% endfor %}
+{% if _c.on_stop | default(false) %}
+ExecStart=/bin/true
+ExecStop=/usr/local/bin/textfile-collect {{ textfile_collectors_lib_dir }}/{{ collector }} {{ textfile_collectors_dir }}/{{ collector }}.prom
+{% else %}
 ExecStart=/usr/local/bin/textfile-collect {{ textfile_collectors_lib_dir }}/{{ collector }} {{ textfile_collectors_dir }}/{{ collector }}.prom
+{% endif %}
