@@ -65,10 +65,12 @@ textfile_collectors_alert_rules:
       # way that looks like good news: zero pending upgrades.
       # A read-only root (RAM overlay over /) only updates in maintenance
       # windows, so those hosts get a longer leash instead of no alert.
+      # node_exporter excludes overlay mounts by default, so look for
+      # overlayroot's lower layer instead.
       - alert: AptCacheStale
         expr: >-
           (time() - apt_package_cache_timestamp_seconds{ {{ textfile_collectors_alert_selector | default('') }} } > 172800
-             unless on(instance) node_filesystem_size_bytes{mountpoint="/", fstype="overlay"})
+             unless on(instance) node_filesystem_size_bytes{mountpoint="/media/root-ro"})
           or
           (time() - apt_package_cache_timestamp_seconds{ {{ textfile_collectors_alert_selector | default('') }} }
              > {{ textfile_collectors_alert_apt_stale_overlay_seconds | default(1209600) }})
