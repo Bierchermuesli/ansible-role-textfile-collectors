@@ -106,6 +106,7 @@ textfile_collectors_custom:
 | `zram` | compressed/used bytes per zram device | a zram device |
 | `postfix_queue` | queue depth and age of oldest message | postfix spool |
 | `dma_queue` | same for hosts relaying via dma | dma spool |
+| `pve_lxc` | OOM kills, memory use and memory/CPU/IO pressure per LXC container, which container a ZFS dataset belongs to, OOM kills outside of containers | a Proxmox host, cgroup v2 |
 | `avahi` | services/hosts an mDNS reflector sees per interface, UDP/5353 firewall counters | [ansible-role-avahi], iptables rules commented `mDNS reflector` |
 | `clean_shutdown` | time of the last orderly systemd shutdown, to tell a reboot from a crash | persistent textfile dir |
 | `pdns_auth` | PowerDNS Authoritative answers per qtype (incl. AXFR/IXFR) and response size histogram, which its native `/metrics` lacks | `pdns_control` |
@@ -124,13 +125,16 @@ Import and pick your Prometheus-compatible datasource in the
 - `contrib/dashboards/disks.json`: SMART health, bad-sector and CRC counters,
   temperatures, NVMe wear, spin-ups per day and standby state per disk, from
   `smartmon` and `nvme_metrics`.
+- `contrib/dashboards/pve_lxc.json`: all LXC containers at a glance from
+  `pve_lxc`. Memory against the limit, memory, CPU and IO pressure, OOM kills and disk
+  usage per container.
 - `contrib/dashboards/zram.json`: fill, compression ratio, RAM footprint and
   swap context per host and device.
 - `contrib/dashboards/zfs.json`: ARC and pool state from node_exporter's zfs
   collector, plus pool capacity, fragmentation and dataset sizes from
   `zfs_zpool`.
 
-`apt.json`, `avahi.json` and `disks.json` are classic dashboard JSON (import via the UI or
+`apt.json`, `avahi.json`, `disks.json` and `pve_lxc.json` are classic dashboard JSON (import via the UI or
 API). `zram.json` and `zfs.json` are `dashboard.grafana.app/v2` resource
 manifests for Grafana 12+; import them with `gcx dashboards create -f`.
 
@@ -139,7 +143,7 @@ manifests for Grafana 12+; import them with `gcx dashboards create -f`.
 `defaults/main/alerts.yml` ships vmalert/Prometheus rule groups for every
 collector: apt (security upgrades pending for a week, reboot required,
 stale cache, services still using replaced libraries), SMART and NVMe
-health, disks woken too often, zpool capacity, zram, postfix queues, avahi. Merge the list into
+health, disks woken too often, zpool capacity, zram, postfix and dma queues, OOM kills, container memory and disks on Proxmox hosts, avahi. Merge the list into
 your own:
 
 ```yaml

@@ -22,7 +22,7 @@ OnBootSec=2min
 OnUnitActiveSec={{ _textfile_collectors_all[collector].interval }}
 {% endif %}
 {% if not (_textfile_collectors_all[collector].on_stop | default(false)) %}
-RandomizedDelaySec={{ textfile_collectors_randomized_delay }}
+RandomizedDelaySec={{ _textfile_collectors_all[collector].randomized_delay | default(textfile_collectors_randomized_delay) }}
 {% endif %}
 AccuracySec=30s
 

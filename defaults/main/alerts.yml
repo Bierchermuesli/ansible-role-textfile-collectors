@@ -20,6 +20,7 @@
 #   textfile_collectors_alert_zpool_warn_percent  80
 #   textfile_collectors_alert_zpool_crit_percent  90
 #   textfile_collectors_alert_postfix_deferred_backlog  50
+#   textfile_collectors_alert_dma_backlog         50
 #   textfile_collectors_alert_apt_stale_overlay_seconds 1209600 (14 days)
 
 textfile_collectors_alert_rules:
@@ -317,6 +318,114 @@ textfile_collectors_alert_rules:
         annotations:
           summary: '{% raw %}{{ $value }} deferred mails on {{ $labels.instance }}{% endraw %}'
           description: '{% raw %}Deferred queue backlog — a relay or recipient is rejecting. `postqueue -p`.{% endraw %}'
+
+      # dma has no queue manager: every queued mail is retried on its own, so a
+      # backlog hammers the relay (and its DNS) once the host can reach it.
+      - alert: DmaQueueBacklog
+        expr: dma_queue_messages{ {{ textfile_collectors_alert_selector | default('') }} } > {{ textfile_collectors_alert_dma_backlog | default(50) }}
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{% raw %}{{ $value }} mails stuck in the dma queue on {{ $labels.instance }}{% endraw %}'
+          description: '{% raw %}The relay is unreachable or something on the host mails in a loop. Look at the subjects in /var/spool/dma/M* before wiping.{% endraw %}'
+
+  # -- pve_lxc -------------------------------------------------------
+  # Replaces a generic node_vmstat_oom_kill rule on Proxmox hosts, exclude them
+  # there with `unless on(instance) pve_oom_kills_outside_ct_total`.
+  - name: textfile-pve
+    interval: 1m
+    rules:
+      - alert: CtOomKill
+        expr: increase(pve_ct_oom_kills_total{ {{ textfile_collectors_alert_selector | default('') }} }[15m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: '{% raw %}OOM kill in CT {{ $labels.vmid }} ({{ $labels.name }}) on {{ $labels.instance }}{% endraw %}'
+          description: '{% raw %}{{ $value | humanize }} kill(s) in 15 minutes, most likely the container hit its own memory limit. `journalctl -k -g oom` on the host names the process.{% endraw %}'
+
+      - alert: PveHostOomKill
+        expr: increase(pve_oom_kills_outside_ct_total{ {{ textfile_collectors_alert_selector | default('') }} }[15m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: '{% raw %}OOM kill on {{ $labels.instance }}, outside of any container{% endraw %}'
+          description: '{% raw %}The host itself ran out of memory or a VM process was killed. `journalctl -k -g oom` names it.{% endraw %}'
+
+      - alert: CtMemoryUsage
+        expr: |
+          round(
+            pve_ct_memory_used_bytes{ {{ textfile_collectors_alert_selector | default('') }} } / pve_ct_memory_limit_bytes{ {{ textfile_collectors_alert_selector | default('') }} } * 100
+          ) > 85 <= 95
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{% raw %}Memory usage in CT {{ $labels.vmid }} ({{ $labels.name }}) on {{ $labels.instance }}{% endraw %}'
+          description: '{% raw %}{{ $value }}% of the container limit is used. Raise it with `pct set {{ $labels.vmid }} --memory`.{% endraw %}'
+
+      - alert: CtMemoryUsage
+        expr: |
+          round(
+            pve_ct_memory_used_bytes{ {{ textfile_collectors_alert_selector | default('') }} } / pve_ct_memory_limit_bytes{ {{ textfile_collectors_alert_selector | default('') }} } * 100
+          ) > 95
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{% raw %}Memory usage in CT {{ $labels.vmid }} ({{ $labels.name }}) on {{ $labels.instance }}{% endraw %}'
+          description: '{% raw %}{{ $value }}% of the container limit is used. Raise it with `pct set {{ $labels.vmid }} --memory`.{% endraw %}'
+
+      - alert: CtMemoryPressure
+        expr: |
+          round(
+            rate(pve_ct_memory_pressure_seconds_total{kind="some", {{ textfile_collectors_alert_selector | default('') }} }[5m]) * 100
+          ) > 10 <= 25
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{% raw %}Memory pressure in CT {{ $labels.vmid }} ({{ $labels.name }}) on {{ $labels.instance }}{% endraw %}'
+          description: '{% raw %}Tasks stalled on memory {{ $value }}% of the time, the container is thrashing at its limit and may load the disks of the host.{% endraw %}'
+
+      - alert: CtMemoryPressure
+        expr: |
+          round(
+            rate(pve_ct_memory_pressure_seconds_total{kind="some", {{ textfile_collectors_alert_selector | default('') }} }[5m]) * 100
+          ) > 25
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{% raw %}Memory pressure in CT {{ $labels.vmid }} ({{ $labels.name }}) on {{ $labels.instance }}{% endraw %}'
+          description: '{% raw %}Tasks stalled on memory {{ $value }}% of the time, the container is thrashing at its limit and may load the disks of the host.{% endraw %}'
+
+      # Usage comes from node_exporter on the host, the collector adds the owner.
+      - alert: CtDiskUsage
+        expr: |
+          round(
+            (1 - node_filesystem_avail_bytes{fstype="zfs", {{ textfile_collectors_alert_selector | default('') }} } / node_filesystem_size_bytes{fstype="zfs", {{ textfile_collectors_alert_selector | default('') }} }) * 100
+            * on(instance, device) group_left(vmid, name, path) pve_ct_volume_info
+          ) > 90 <= 95
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{% raw %}Disk {{ $labels.path }} in CT {{ $labels.vmid }} ({{ $labels.name }}) on {{ $labels.instance }}{% endraw %}'
+          description: '{% raw %}{{ $labels.device }} is {{ $value }}% full. `pct df {{ $labels.vmid }}` shows all disks, `pct resize` grows one.{% endraw %}'
+
+      - alert: CtDiskUsage
+        expr: |
+          round(
+            (1 - node_filesystem_avail_bytes{fstype="zfs", {{ textfile_collectors_alert_selector | default('') }} } / node_filesystem_size_bytes{fstype="zfs", {{ textfile_collectors_alert_selector | default('') }} }) * 100
+            * on(instance, device) group_left(vmid, name, path) pve_ct_volume_info
+          ) > 95
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{% raw %}Disk {{ $labels.path }} in CT {{ $labels.vmid }} ({{ $labels.name }}) on {{ $labels.instance }}{% endraw %}'
+          description: '{% raw %}{{ $labels.device }} is {{ $value }}% full. `pct df {{ $labels.vmid }}` shows all disks, `pct resize` grows one.{% endraw %}'
 
   # ── avahi ────────────────────────────────────────────────────────────────
   - name: textfile-avahi
