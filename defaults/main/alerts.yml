@@ -404,7 +404,8 @@ textfile_collectors_alert_rules:
       - alert: CtDiskUsage
         expr: |
           round(
-            (1 - node_filesystem_avail_bytes{fstype="zfs", {{ textfile_collectors_alert_selector | default('') }} } / node_filesystem_size_bytes{fstype="zfs", {{ textfile_collectors_alert_selector | default('') }} }) * 100
+            (1 - node_filesystem_avail_bytes{fstype="zfs", {{ textfile_collectors_alert_selector | default('') }} }
+              / node_filesystem_size_bytes{fstype="zfs", {{ textfile_collectors_alert_selector | default('') }} }) * 100
             * on(instance, device) group_left(vmid, name, path) pve_ct_volume_info
           ) > 90 <= 95
         for: 5m
@@ -417,7 +418,8 @@ textfile_collectors_alert_rules:
       - alert: CtDiskUsage
         expr: |
           round(
-            (1 - node_filesystem_avail_bytes{fstype="zfs", {{ textfile_collectors_alert_selector | default('') }} } / node_filesystem_size_bytes{fstype="zfs", {{ textfile_collectors_alert_selector | default('') }} }) * 100
+            (1 - node_filesystem_avail_bytes{fstype="zfs", {{ textfile_collectors_alert_selector | default('') }} }
+              / node_filesystem_size_bytes{fstype="zfs", {{ textfile_collectors_alert_selector | default('') }} }) * 100
             * on(instance, device) group_left(vmid, name, path) pve_ct_volume_info
           ) > 95
         for: 5m
