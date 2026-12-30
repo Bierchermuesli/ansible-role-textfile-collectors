@@ -101,12 +101,14 @@ echo "$cts" | while read -r id name; do
     [ "$max" = max ] || printf 'pve_ct_memory_limit_bytes{vmid="%s",name="%s"} %s\n' "$id" "$name" "$max"
 done
 
-# Working set: page cache the kernel can drop right away is not "used".
-echo "# HELP pve_ct_memory_used_bytes Memory used by this container without inactive page cache."
+# Page cache is not "used", the kernel drops it before the limit hurts. Active
+# cache counts as well: with MGLRU nearly all of it can be listed as active.
+# tmpfs (shmem) is in neither of the two and stays in, it cannot be dropped.
+echo "# HELP pve_ct_memory_used_bytes Memory used by this container without page cache, tmpfs included."
 echo "# TYPE pve_ct_memory_used_bytes gauge"
 echo "$cts" | while read -r id name; do
     cur=$(cat "$cg/$id/memory.current" 2>/dev/null) || continue
-    cache=$(awk '$1 == "inactive_file" { print $2 }' "$cg/$id/memory.stat" 2>/dev/null) || cache=
+    cache=$(awk '$1 ~ /^(in)?active_file$/ { s += $2 } END { printf "%.0f", s }' "$cg/$id/memory.stat" 2>/dev/null) || cache=
     used=$((cur - ${cache:-0}))
     [ "$used" -ge 0 ] || used=0
     printf 'pve_ct_memory_used_bytes{vmid="%s",name="%s"} %s\n' "$id" "$name" "$used"
