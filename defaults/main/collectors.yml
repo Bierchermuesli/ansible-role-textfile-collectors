@@ -120,6 +120,17 @@ textfile_collectors_registry:
     interval: 5min
     requires: /usr/bin/pdns_control
 
+  # Sending addresses on DNS blocklists. Opt-in (list it in
+  # textfile_collectors on mail hosts); no `requires`, a host with postfix
+  # is not necessarily one that sends to the internet.
+  dnsbl:
+    script: dnsbl.sh
+    packages: [bind9-dnsutils]
+    interval: 1h
+    env:
+      DNSBL_ADDRESSES: "{{ textfile_collectors_dnsbl_addresses | join(' ') }}"
+      DNSBL_ZONES: "{{ textfile_collectors_dnsbl_zones | join(' ') }}"
+
   # Timestamp of the last orderly shutdown, written by ExecStop instead of a
   # timer. `on_stop: true`: the timer only arms the unit at boot
   # (RemainAfterExit), and systemd stopping it on shutdown/reboot runs the
@@ -129,6 +140,17 @@ textfile_collectors_registry:
     script: clean_shutdown.sh
     packages: []
     on_stop: true
+
+# dnsbl: the public addresses this host sends mail from (behind SNAT the
+# local ones are useless). Empty: every global address of the host.
+textfile_collectors_dnsbl_addresses: []
+# zone[:families], families 4, 6 or 46 (default 4). The resolver must not be
+# a big public one: Spamhaus refuses those (dnsbl_query_error).
+textfile_collectors_dnsbl_zones:
+  - zen.spamhaus.org:46
+  - bl.spamcop.net
+  - psbl.surriel.com
+  - bl.mailspike.net
 
 # Merged over the registry above: lets a host add its own script without
 # patching the role.

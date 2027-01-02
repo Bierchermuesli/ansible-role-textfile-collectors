@@ -93,6 +93,8 @@ textfile_collectors_custom:
 | `textfile_collectors_randomized_delay` | `5min` | timer jitter |
 | `textfile_collectors_registry` | see defaults | built-in collectors |
 | `textfile_collectors_custom` | `{}` | merged over the registry |
+| `textfile_collectors_dnsbl_addresses` | `[]` | `dnsbl`: public sending addresses, empty = all global addresses of the host |
+| `textfile_collectors_dnsbl_zones` | ZEN (v4+v6), SpamCop, PSBL, Mailspike | `dnsbl`: `zone[:families]`, families `4`, `6` or `46` (default `4`) |
 
 ## Collectors
 
@@ -109,6 +111,7 @@ textfile_collectors_custom:
 | `pve_lxc` | OOM kills, memory use and memory/CPU/IO pressure per LXC container, which container a ZFS dataset belongs to, OOM kills outside of containers | a Proxmox host, cgroup v2 |
 | `avahi` | services/hosts an mDNS reflector sees per interface, UDP/5353 firewall counters | [ansible-role-avahi], iptables rules commented `mDNS reflector` |
 | `clean_shutdown` | time of the last orderly systemd shutdown, to tell a reboot from a crash | persistent textfile dir |
+| `dnsbl` | sending addresses listed on DNS blocklists (Spamhaus ZEN, SpamCop, PSBL, Mailspike), opt-in, set `textfile_collectors_dnsbl_addresses` behind SNAT | `dig`, a resolver Spamhaus answers |
 | `pdns_auth` | PowerDNS Authoritative answers per qtype (incl. AXFR/IXFR) and response size histogram, which its native `/metrics` lacks | `pdns_control` |
 
 ## Dashboards

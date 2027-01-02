@@ -28,7 +28,7 @@ IOSchedulingClass=idle
 TimeoutStartSec={{ _c.timeout | default(textfile_collectors_timeout) }}
 {% endif %}
 {% for k, v in (_c.env | default({})).items() %}
-Environment={{ k }}={{ v }}
+Environment="{{ k }}={{ v }}"
 {% endfor %}
 {% if _c.on_stop | default(false) %}
 ExecStart=/bin/true

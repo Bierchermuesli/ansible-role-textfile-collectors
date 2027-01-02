@@ -330,6 +330,36 @@ textfile_collectors_alert_rules:
           summary: '{% raw %}{{ $value }} mails stuck in the dma queue on {{ $labels.instance }}{% endraw %}'
           description: '{% raw %}The relay is unreachable or something on the host mails in a loop. Look at the subjects in /var/spool/dma/M* before wiping.{% endraw %}'
 
+  # -- dnsbl -------------------------------------------------------------
+  - name: textfile-dnsbl
+    interval: 15m
+    rules:
+      - alert: DnsblListed
+        expr: dnsbl_listed{ {{ textfile_collectors_alert_selector | default('') }} } == 1
+        labels:
+          severity: warning
+        annotations:
+          summary: '{% raw %}{{ $labels.address }} is listed on {{ $labels.zone }}{% endraw %}'
+          description: '{% raw %}Mail from {{ $labels.instance }} may bounce or land in spam. Look up the address on the list operator website for the reason and delisting.{% endraw %}'
+
+      # A list that fails for a day is useless as a check: resolver refused
+      # (Spamhaus and big public resolvers) or the list is gone.
+      - alert: DnsblQueryFailing
+        expr: min_over_time(dnsbl_query_error{ {{ textfile_collectors_alert_selector | default('') }} }[1d]) == 1
+        labels:
+          severity: info
+        annotations:
+          summary: '{% raw %}{{ $labels.zone }} queries fail on {{ $labels.instance }}{% endraw %}'
+          description: '{% raw %}No valid answer for {{ $labels.address }} for a day. Check the resolver or drop the zone from textfile_collectors_dnsbl_zones.{% endraw %}'
+
+      - alert: DnsblCheckStale
+        expr: time() - dnsbl_last_run_timestamp_seconds{ {{ textfile_collectors_alert_selector | default('') }} } > 3 * 3600
+        labels:
+          severity: warning
+        annotations:
+          summary: '{% raw %}Blocklist check not run for 3h on {{ $labels.instance }}{% endraw %}'
+          description: 'The dnsbl collector runs hourly. `systemctl status textfile-dnsbl`.'
+
   # -- pve_lxc -------------------------------------------------------
   # Replaces a generic node_vmstat_oom_kill rule on Proxmox hosts, exclude them
   # there with `unless on(instance) pve_oom_kills_outside_ct_total`.
